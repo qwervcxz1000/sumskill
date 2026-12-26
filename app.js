@@ -8,7 +8,7 @@ const icon = (i) =>
   skills[i][1] +
   '">';
 const blank = () => ({
-  stats: [...defaults],
+  stats: [...defaults], autoPet: true, race: 0,
   seq: [],
   buffs: effects.map(() => [false, 0]),
 });
@@ -174,7 +174,9 @@ $("settings").onchange = (e) => {
     return msg("入力範囲を確認してください");
   }
   remember();
-  if (i < 10) current().stats[i] = +el.value;
+  if (el.id === "autoPet") current().autoPet = el.checked;
+  else if (el.id === "race") current().race = +el.value;
+  else if (i < 10) current().stats[i] = +el.value;
   else
     current().buffs[i - 10][el.type === "checkbox" ? 0 : 1] =
       el.type === "checkbox" ? el.checked : +el.value;
@@ -244,6 +246,14 @@ function draw(forms = true) {
     "%　外部バフ " +
     buffs.filter((b) => b[0]).length +
     "件";
+  const {autoPet, race} = current();
+  $("autoPet").checked = autoPet;
+  $("race").value = race;
+  $("race").disabled = !autoPet;
+  const ratio = autoPet ? petRatio(stats, race).toFixed(4) : stats[9];
+  $("caption").textContent += "　エギ " + (autoPet ? "自動 " : "手動 ") + ratio;
+  $("ratio").textContent = autoPet ? "威力400換算 ×" + ratio +
+    (buffs[4][0] ? "　薬中 ×" + petRatio(stats, race, [false,false,false,false,true]).toFixed(4) : "") : "手動 ×" + ratio;
   if (forms) {
     $("stats").innerHTML = fields
       .map(
@@ -272,6 +282,7 @@ function draw(forms = true) {
       )
       .join("");
   }
+  $("stats").querySelector('[data-i="9"]').disabled = autoPet;
   $("title").textContent = "回し " + letter(tab) + "　" + seq.length + "手";
   $("strip").innerHTML =
     seq
@@ -417,7 +428,7 @@ function pack() {
         p.seq
           .map((v) => "0123456789abcdefghijklmnopqrstuvwxyzABCD"[v])
           .join(""),
-        p.buffs,
+        p.buffs, p.autoPet, p.race,
       ]),
     ]),
   );
@@ -426,7 +437,8 @@ function load(code) {
   if (!code || code.length > 4000) throw Error();
   const [idx, ...data] = JSON.parse(atob(code));
   if (![0, 1].includes(idx) || data.length !== 2) throw Error();
-  const next = data.map(([stats, str, buffs]) => {
+  const next = data.map(([stats, str, buffs, autoPet = false, race = 0]) => {
+    if (typeof autoPet !== "boolean" || !Number.isInteger(race) || Math.abs(race)>5) throw Error();
     if (
       !Array.isArray(stats) ||
       stats.length !== 10 ||
@@ -453,7 +465,7 @@ function load(code) {
     )
       throw Error();
     return {
-      stats,
+      stats, autoPet, race,
       seq: [...str].map((c) =>
         "0123456789abcdefghijklmnopqrstuvwxyzABCD".indexOf(c),
       ),

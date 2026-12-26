@@ -14,9 +14,13 @@ function speed(ms, ss, haste = 0) {
       1000,
   );
 }
-function damage(p, s, hammer, active) {
+function damage(p, s, hammer, active, petRace = null) {
   const [wd, int, det, crit, dh, , pt, , med] = s;
-  const main = floor((int * (100 + pt)) / 100) + (active[4] ? med : 0);
+  const potion = active[4] ? med : 0;
+  // Lv100 base INT: player 506 + race, pet 440. Apply scalar after potion.
+  const main = petRace === null
+    ? floor(int * (100 + pt) / 100) + potion
+    : floor((int - 66 - petRace + potion) * 88 / 100);
   const ap = 100 + floor((237 * (main - 440)) / 440);
   const determination =
     1000 +
@@ -24,7 +28,7 @@ function damage(p, s, hammer, active) {
     (hammer ? floor((140 * (dh - 420)) / 2780) : 0);
   const base = floor(
     floor(
-      (floor(((wd + 50) * p) / 100) * floor((ap * determination) / 1000)) / 100,
+      (floor(((wd + (petRace === null ? 50 : 44)) * p) / 100) * floor((ap * determination) / 1000)) / 100,
     ) * 1.3,
   );
   const step = floor((200 * (crit - 420)) / 2780);
@@ -51,7 +55,11 @@ function damage(p, s, hammer, active) {
       c * ((1 - d) * hit + d * both),
   };
 }
-function simulate({ stats: s, seq, buffs }) {
+function petRatio(s, race, active = [], potency = 400) {
+  return damage(potency, s, false, active, race).base /
+    damage(potency, s, false, active).base;
+}
+function simulate({ stats: s, seq, buffs, autoPet, race = 0 }) {
   let gcd = 0,
     free = 0,
     light = -2000,
@@ -85,7 +93,7 @@ function simulate({ stats: s, seq, buffs }) {
     );
     const labels = effects.filter((_, i) => active[i]);
     if (boost) labels.unshift("ライト");
-    if (pet) labels.push("ペット ×" + s[9]);
+
     const rate = [2, 8, 14, 19, 23, 28, 33, 36, 38, 39].includes(id)
       ? 1
       : [1, 22, 26, 27, 31, 32].includes(id)
@@ -99,10 +107,12 @@ function simulate({ stats: s, seq, buffs }) {
     const extra = floor(p * rate),
       n = s[7] - 1;
     const pot = (p + extra * n) * hits + ticks * 30 * s[7];
-    const primary = damage(p, s, false, active);
-    primary.factor = pet ? s[9] : 1;
+    const petRace = pet && autoPet ? race : null;
+    const primary = damage(p, s, false, active, petRace);
+    primary.factor = pet && !autoPet ? s[9] : 1;
+    if (pet) labels.push(autoPet ? "自動 ×" + petRatio(s, race, active, p).toFixed(4) : "手動 ×" + s[9]);
     const direct =
-      (primary.mean + n * damage(extra, s, false, active).mean) *
+      (primary.mean + n * damage(extra, s, false, active, petRace).mean) *
       hits *
       primary.factor;
     const dot =

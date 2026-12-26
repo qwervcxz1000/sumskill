@@ -25,6 +25,12 @@
     <details id="settings">
       <summary id="caption"></summary>
       <div id="stats"></div>
+      <div class="bar">
+        <label><input id="autoPet" type="checkbox"> エギ係数を自動計算</label>
+        <label>種族INT補正 <input id="race" type="number" min="-5" max="5" step="1" value="0"></label>
+        <b id="ratio"></b>
+      </div>
+      <p>INTは種族補正込みで入力。種族補正が不明なら0のままで概算できます。自動計算を外すと固定値を使います。</p>
       <div id="buffs"></div>
       <p>
         各バフの開始秒を指定します。薬は30秒、ほかは20秒。薬のINT加算量は上の欄に実際の上昇値を入力してください。
@@ -70,7 +76,7 @@
         A・Bを選んで編集します。保存は両方まとめてこのブラウザに1件。共有URLは両方の設定を含み、開いても保存済みの内容は変わりません。
       </p>
       <p>
-        Lv.100の魔法ダメージの概算です。INTはPTボーナス・薬適用前。ペット攻撃は本人の期待値にエギ係数（旧版の仮値0.82、設定で変更可）を乗じた概算です。合計威力は敵数と範囲減衰を反映したエギ係数・バフ適用前の値です。期待値は乱数中心で計算し、合計は丸める前に加算します。
+        Lv.100の魔法ダメージの概算です。INTはPTボーナス・薬適用前。自動時は<a href="https://docs.google.com/spreadsheets/d/1Yt7Px7VHuKG1eJR9CRKs3RpvcR5IZKAAA3xjekvv0LY/edit">ペット補正の検証資料</a>を参考に、ペットINTを（入力INT − 66 − 種族補正 ＋ 薬）× 0.88 の切り捨て、武器補正を＋44と仮定。PTボーナスは本人のみ。表示係数は同威力の通常ダメージ比で、技ごとの端数で多少変動します。合計威力は敵数と範囲減衰を反映したエギ係数・バフ適用前の値です。期待値は乱数中心で計算し、合計は丸める前に加算します。
       </p>
       <p>
         先頭を0秒とし、最後のGCD終了または硬直終了まででDPSを計算します。無詠唱技の硬直は仮に0.6秒。バフは詠唱完了時点で判定し、シアリングライトは20秒間＋5%。光芒・ウィルムウェーブ・火焔は召喚とは別に×4を追加してください。4発分をその位置のバフで一括計算し、硬直は加えません。スリップストリームは指定回数の継続ダメージを初撃時に加算します。短い回しのDPSにはご注意ください。
@@ -86,6 +92,6 @@
     </details>
   </main>
   <script src="data.js"></script>
-  <script src="calc.js"></script>
-  <script src="app.js?v=2"></script>
+  <script src="calc.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </html>
